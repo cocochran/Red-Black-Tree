@@ -9,49 +9,31 @@ enum Color { RED, BLACK };
 template<typename T>
 class Node {
     public:
-    T data;
-    Color color;
-    Node *left, *right, *parent;
+        T data;
+        Color color;
+        Node *left, *right, *parent;
 
-    Node(const T x, Color c) {
-        data = x;
-        color = c;
-        *left = NULL;
-        *right = NULL;
-        *parent = NULL;
-    }
+        /*
+            New nodes default to RED, since that is the color a freshly inserted node must have.
+        */
+        Node(const T& x, Color c = RED)
+            : data(x), color(c), left(nullptr), right(nullptr), parent(nullptr) {}
 
-    Node(const T x) {
-        data = x;
-        color = BLACK;
-        *left = NULL;
-        *right = NULL;
-        *parent = NULL;
-    }
-
-    Node* uncle(){
-        if (this->parent == NULL || this->parent->parent == NULL){
-            return NULL;
+        /*
+            Returns the parent's sibling, or nullptr if there is no grandparent.
+        */
+        Node* uncle() const {
+            if (parent == nullptr || parent->parent == nullptr) return nullptr;
+            return parent->sibling();
         }
 
-        if (this->parent->parent->left == this->parent){
-            return this->parent->parent->right;
-        } else {
-            return this->parent->parent->left;
+        /*
+            Returns the other child of this node's parent, or nullptr if there is none.
+        */
+        Node* sibling() const {
+            if (parent == nullptr) return nullptr;
+            return (parent->left == this) ? parent->right : parent->left;
         }
-    }
-
-    Node* sibling(){
-        if (this->parent == NULL) {
-            return NULL;
-        }
-
-        if (this->parent->left == this){
-            return this->parent->right;
-        } else {
-            return this->parent->left;
-        }
-    }
 };
 
 template<typename T>
@@ -84,8 +66,8 @@ class RedBlackTree {
         void insert(Node<T>*, Node<T>*);
         void remove(Node<T>*, Node<T>*&);
         void transplant(Node<T>*&, Node<T>*, Node<T>*);
-        void insertFixup(Node<T>*, Node<T>*);
-        void removeFixup(Node<T>*&, Node<T>*);
+        void insertFixup(Node<T>*&, Node<T>*);
+        void removeFixup(Node<T>*&, Node<T>*, Node<T>*);
         void inorder(Node<T>*, std::vector<T>&) const;
         Node<T>* getSuccessor(Node<T>*);
 
@@ -109,7 +91,7 @@ RedBlackTree<T>::RedBlackTree() : root(nullptr), numberOfNodes(0) {}
 template<typename T>
 RedBlackTree<T>::RedBlackTree(const RedBlackTree<T> &copy)
     : root(copySubtree(copy.root, nullptr)),
-      numberOfNodes(copy.numberOfNodes),
+      numberOfNodes(copy.numberOfNodes) {}
 
 /*
     Constructor, using an existing node as the root.
@@ -197,52 +179,79 @@ int RedBlackTree<T>::height() {
 
 /* -------- INSERT FUNCTIONS --------*/
 
+/*
+    Restores red-black properties after inserting a RED node.
+    A nullptr uncle counts as BLACK.
+*/
 template<typename T>
-void RedBlackTree<T>::insertFixup(Node<T>* root, Node<T>* node){
-    //Parent of node is definitely RED.
-    Node* uncle;
+void RedBlackTree<T>::insertFixup(Node<T>*& root, Node<T>* node){
+    while (node != root && node->parent->color == RED) {
+        // Parent is RED, so it isn't the root and a grandparent exists.
+        Node<T>* parent = node->parent;
+        Node<T>* grandparent = parent->parent;
+        Node<T>* uncle = node->uncle();
 
-    if (node->parent->parent->right == node->parent) uncle = node->-parent->parent->left;
-    else uncle = node->parent-parent->right;
-    
-    if (uncle->color == RED) {
-        uncle->color = BLACK;
-        node->parent->color = BLACK;
-        node->parent->parent->color = RED;
-    } else {
-        // if node is right child
-        if (node == node->parent->right){
-            leftRotate(this->root*, node->parent*);
-        } 
-        // if node is left child
-        else {
-            rightRotate(this->root*, node->parent->parent*);
-            node->parent->parent->color = RED;
+        if (uncle != nullptr && uncle->color == RED) {
+            // Recolor and continue fixing up from the grandparent.
+            parent->color = BLACK;
+            uncle->color = BLACK;
+            grandparent->color = RED;
+            node = grandparent;
+        } else if (parent == grandparent->left) {
+            // Node is an inner (right) child: rotate it into the outer position.
+            if (node == parent->right) {
+                node = parent;
+                leftRotate(root, node);
+                parent = node->parent;
+            }
+            parent->color = BLACK;
+            grandparent->color = RED;
+            rightRotate(root, grandparent);
+        } else {
+            // Mirror image: parent is a right child.
+            if (node == parent->left) {
+                node = parent;
+                rightRotate(root, node);
+                parent = node->parent;
+            }
+            parent->color = BLACK;
+            grandparent->color = RED;
+            leftRotate(root, grandparent);
         }
     }
     root->color = BLACK;
 }
 /*
-    Helper function to insert a node into the table.
+    Helper function to insert a node into the tree.
+    Walks down from root to find the insertion spot, links the node in, then fixes up colors.
 */
 template<typename T>
 void RedBlackTree<T>::insert(Node<T>* root, Node<T>* node){
+    Node<T>* parent = nullptr;
     Node<T>* current = root;
-    if (current == nullptr) {
-        current = node;
-        return;
+    while (current != nullptr) {
+        parent = current;
+        current = (node->data <= current->data) ? current->left : current->right;
     }
-    if (root->data >= node->data) current = node->left;
-    else current = node->right;
-    insert(current, node);
-    if (node->parent == RED) insertFixup(root, node);
+
+    node->parent = parent;
+    if (parent == nullptr) this->root = node;
+    else if (node->data <= parent->data) parent->left = node;
+    else parent->right = node;
+
+    insertFixup(this->root, node);
 }
 
 /*
     Uses helper function to insert an already created node with a particular address.
+    The tree takes ownership of the node, so it must be heap-allocated.
 */
 template<typename T>
 void RedBlackTree<T>::insert(Node<T>* node){
+    if (node == nullptr) return;
+    node->left = nullptr;
+    node->right = nullptr;
+    node->color = RED;
     insert(root, node);
     numberOfNodes++;
 }
@@ -252,9 +261,7 @@ void RedBlackTree<T>::insert(Node<T>* node){
 */
 template<typename T>
 void RedBlackTree<T>::insert(T data) {
-    Node node = Node(data);
-    insert(node);
-    numberOfNodes++;
+    insert(new Node<T>(data));
 }
 
 
@@ -262,8 +269,12 @@ void RedBlackTree<T>::insert(T data) {
 /* -------- REMOVE FUNCTIONS --------*/
 
 
+/*
+    x may be nullptr (a removed leaf), so its parent is passed separately;
+    x->sibling() can't be used in that case, but xParent's other child is x's sibling.
+*/
 template<typename T>
-void RedBlackTree<T>::removeFixup(Node<T>*& root, Node<T>* node){
+void RedBlackTree<T>::removeFixup(Node<T>*& root, Node<T>* x, Node<T>* xParent){
     return;
 }
 /*
@@ -374,6 +385,7 @@ void RedBlackTree<T>::remove(Node<T>* root, Node<T>*& node){
 */
 template<typename T>
 void RedBlackTree<T>::remove(Node<T>* node){
+    if (node == nullptr) return;
     remove(root, node);
     numberOfNodes--;
 }
