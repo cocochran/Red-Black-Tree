@@ -7,12 +7,27 @@
 enum Color { RED, BLACK };
 
 template<typename T>
-struct Node{
+class Node {
+    public:
     T data;
     Color color;
     Node *left, *right, *parent;
-    Node(const T& data) : data(data), color(RED), left(nullptr), right(nullptr), parent(nullptr) {}
-    Node(const T& data, Color color) : data(data), color(color), left(nullptr), right(nullptr), parent(nullptr) {}
+
+    Node(const T x, Color c) {
+        data = x;
+        color = c;
+        *left = NULL;
+        *right = NULL;
+        *parent = NULL;
+    }
+
+    Node(const T x) {
+        data = x;
+        color = BLACK;
+        *left = NULL;
+        *right = NULL;
+        *parent = NULL;
+    }
 };
 
 template<typename T>
@@ -222,6 +237,11 @@ void RedBlackTree<T>::insert(T data) {
 
 /* -------- REMOVE FUNCTIONS --------*/
 
+
+template<typename T>
+void RedBlackTree<T>::removeFixup(Node<T>* root, Node<T>*& node){
+    
+}
 /*
     Node-to-delete's address must be the address of the node in the tree.
 */
@@ -408,14 +428,12 @@ Node<T>* RedBlackTree<T>::find(T data){
 template<typename T>
 void RedBlackTree<T>::deinitialize() {
     // Remove every node except the root. Rotations during removal can change
-    // which node is the root, so re-check the current root on each pass
-    // instead of iterating over a snapshot of the nodes.
     while (root != nullptr && (root->left != nullptr || root->right != nullptr)) {
         Node<T>* child = (root->left != nullptr) ? root->left : root->right;
         remove(child);
     }
 
-    // Only the root is left; free it directly.
+    // Only the root is left
     delete root;
     root = nullptr;
 }
