@@ -28,6 +28,30 @@ class Node {
         *right = NULL;
         *parent = NULL;
     }
+
+    Node* uncle(){
+        if (this->parent == NULL || this->parent->parent == NULL){
+            return NULL;
+        }
+
+        if (this->parent->parent->left == this->parent){
+            return this->parent->parent->right;
+        } else {
+            return this->parent->parent->left;
+        }
+    }
+
+    Node* sibling(){
+        if (this->parent == NULL) {
+            return NULL;
+        }
+
+        if (this->parent->left == this){
+            return this->parent->right;
+        } else {
+            return this->parent->left;
+        }
+    }
 };
 
 template<typename T>
@@ -61,7 +85,7 @@ class RedBlackTree {
         void remove(Node<T>*, Node<T>*&);
         void transplant(Node<T>*&, Node<T>*, Node<T>*);
         void insertFixup(Node<T>*, Node<T>*);
-        void removeFixup(Node<T>*&, Node<T>*, Node<T>*);
+        void removeFixup(Node<T>*&, Node<T>*);
         void inorder(Node<T>*, std::vector<T>&) const;
         Node<T>* getSuccessor(Node<T>*);
 
@@ -239,8 +263,8 @@ void RedBlackTree<T>::insert(T data) {
 
 
 template<typename T>
-void RedBlackTree<T>::removeFixup(Node<T>* root, Node<T>*& node){
-    
+void RedBlackTree<T>::removeFixup(Node<T>*& root, Node<T>* node){
+    return;
 }
 /*
     Node-to-delete's address must be the address of the node in the tree.
