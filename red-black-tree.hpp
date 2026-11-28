@@ -19,6 +19,11 @@ class Node {
         Node(const T& x, Color c = RED)
             : data(x), color(c), left(nullptr), right(nullptr), parent(nullptr) {}
 
+
+        ~Node() {
+            delete this;
+
+        }
         /*
             Returns the parent's sibling, or nullptr if there is no grandparent.
         */
@@ -270,11 +275,70 @@ void RedBlackTree<T>::insert(T data) {
 
 
 /*
-    x may be nullptr (a removed leaf), so its parent is passed separately;
-    x->sibling() can't be used in that case, but xParent's other child is x's sibling.
+    u is the replacement for the node-to-be-removed (or, in this case, already removed) v.
 */
 template<typename T>
-void RedBlackTree<T>::removeFixup(Node<T>*& root, Node<T>* x, Node<T>* xParent){
+void RedBlackTree<T>::removeFixup(Node<T>*& root, Node<T>* u, Node<T>* v){
+    if (u->color == RED || v->color == RED){
+        u->color = BLACK;
+    }
+
+    //Double-Black condition arises.
+    //Note we include the case that u = nullptr as all null nodes are black.
+    if ((u->color == BLACK || u == nullptr)&& v->color == BLACK) {
+        //Now, u is double-black.
+
+        Node* sibling = u.sibling();
+        //If sibling of u is black, and at least one of sibling's children is red:
+        if (sibling->color == BLACK && ((sibling->left && sibling->left->color == RED) || (sibling->right && sibling->right->color == RED))){
+            
+            if (sibling->parent->left == sibling) {
+                //LL case:
+                if (sibling->left && sibling->left->color == RED){
+                    //TODO
+                }
+            
+                //LR case:
+                else if (sibling->right && sibling->right->color == RED){
+                    //TODO
+                }
+            }
+            
+            else {
+                //RR case:
+                if (sibling->right && sibling->right->color == RED){
+                    //TODO
+                }
+
+                //RL case:
+                else if (sibling->left && sibling->left->color == RED){
+                    //TODO
+                }
+            }
+            
+        }
+        //If sibling of u is black, and both of it's children are black:
+        else if (sibling->color == BLACK) {
+            //TODO
+        }
+
+        //If sibling of u is red:
+        else {
+            //Left case
+            if (sibling->parent->left == sibling){
+                //TODO
+            }
+
+            //Right case
+            else {
+                //TODO
+            }
+        }
+            
+    }
+
+    
+
     return;
 }
 /*
