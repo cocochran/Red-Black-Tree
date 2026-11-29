@@ -58,8 +58,6 @@ class RedBlackTree {
 
         static Node<T>* copySubtree(const Node<T>*, Node<T>*);
         static int countNodes(const Node<T>*);
-        void deinitialize();
-        Node<T>* find(Node<T>*, T);
         Node<T>* getSuccessor(Node<T>*);
         void inorder(Node<T>*, std::vector<T>&) const;
         int insert(Node<T>*, Node<T>*);
@@ -110,10 +108,20 @@ RedBlackTree<T>::RedBlackTree(T data)
 /* -------- DESTRUCTOR --------*/
 
 /*
-    Destructor. Frees every node in the tree via deinitialize().
+    Destructor. Frees every node in the tree.
 */
 template<typename T>
-RedBlackTree<T>::~RedBlackTree() { deinitialize(); }
+RedBlackTree<T>::~RedBlackTree() { 
+    // Remove every node except the root. Rotations during removal can change
+    while (root != nullptr && (root->left != nullptr || root->right != nullptr)) {
+        Node<T>* child = (root->left != nullptr) ? root->left : root->right;
+        remove(child);
+    }
+
+    // Only the root is left
+    delete root;
+    root = nullptr;
+}
 
 /* -------- MISC. HELPERS --------*/
 
@@ -252,6 +260,7 @@ void RedBlackTree<T>::insert(Node<T>* node){
     node->color = RED;
     int rc = insert(root, node);
     if (rc >= 0) numberOfNodes++;
+    else delete node;
 }
 
 /*
@@ -464,52 +473,17 @@ void RedBlackTree<T>::inorder(Node<T>* node, std::vector<T>& out) const {
 /* -------- FIND FUNCTIONS --------*/
 
 /*
-    Helper function to do a traditional binary search.
-*/
-template<typename T>
-Node<T>* RedBlackTree<T>::find(Node<T>* root, T data) {
-    Node<T>* current = root;
-    if (current == nullptr) {
-        return nullptr; // Base case: node not found
-    }
-
-    if (data == current->data) {
-        return current; // Node found, return pointer to data
-    } else if (data < current->data) {
-        return find(current->left, data); // Search in the left subtree
-    } else {
-        return find(current->right, data); // Search in the right subtree
-    }
-}
-
-/*
-    Utilize the helper to find the node's address.
-    If node is not in tree, return nullptr.
+    Iterative binary search from the root.
+    Returns the node holding data, or nullptr if it isn't in the tree.
 */
 template<typename T>
 Node<T>* RedBlackTree<T>::find(T data){
-        return find(this->root, data);
-}
-
-
-/* -------- DEINITIALIZE FUNCTION --------*/
-/*
-    Deinitializes the tree, frees up memory previously utilized by the nodes.
-    No nodes will be able to be accessed after deinitialization.
-*/
-template<typename T>
-void RedBlackTree<T>::deinitialize() {
-    // Remove every node except the root. Rotations during removal can change
-    while (root != nullptr && (root->left != nullptr || root->right != nullptr)) {
-        Node<T>* child = (root->left != nullptr) ? root->left : root->right;
-        remove(child);
+    Node<T>* current = root;
+    while (current != nullptr && current->data != data) {
+        current = (data < current->data) ? current->left : current->right;
     }
-
-    // Only the root is left
-    delete root;
-    root = nullptr;
+    return current;
 }
-
 
 /* -------- ROTATION FUNCTIONS --------*/
 template<typename T>
