@@ -40,39 +40,36 @@ template<typename T>
 class RedBlackTree {
     public:
         Node<T>* root;
+
+        Node<T>* find(T);
+        std::vector<T> getVector();
+        int height();
+        void insert(T);
         RedBlackTree();
         RedBlackTree(const RedBlackTree&);
         RedBlackTree(Node<T>*);
         RedBlackTree(T);
         ~RedBlackTree();
-        int size();
-        int height();
-        void insert(T);
         void remove(T);
-        std::vector<T> getVector();
-        Node<T>* find(T);
-        
+        int size();
+
     private:
         int numberOfNodes;
 
-        void leftRotate(Node<T>*&);
-        void rightRotate(Node<T>*&);
-        Node<T>* find(Node<T>*, T);
-        int insert(Node<T>*, Node<T>*);
-        void insert(Node<T>*);
-
-        int remove(Node<T>*&);
-
-        void transplant(Node<T>*&, Node<T>*, Node<T>*);
-        void insertFixup(Node<T>*);
-        void removeFixup(Node<T>*, Node<T>*);
-        void inorder(Node<T>*, std::vector<T>&) const;
-        Node<T>* getSuccessor(Node<T>*);
-
         static Node<T>* copySubtree(const Node<T>*, Node<T>*);
         static int countNodes(const Node<T>*);
-        static int subtreeHeight(const Node<T>*);
         void deinitialize();
+        Node<T>* find(Node<T>*, T);
+        Node<T>* getSuccessor(Node<T>*);
+        void inorder(Node<T>*, std::vector<T>&) const;
+        int insert(Node<T>*, Node<T>*);
+        void insert(Node<T>*);
+        void insertFixup(Node<T>*);
+        void leftRotate(Node<T>*&);
+        int remove(Node<T>*&);
+        void removeFixup(Node<T>*, Node<T>*);
+        void rightRotate(Node<T>*&);
+        static int subtreeHeight(const Node<T>*);
 };
 
 /* -------- CONSTRUCTORS --------*/
