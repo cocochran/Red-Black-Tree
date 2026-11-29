@@ -47,13 +47,8 @@ class RedBlackTree {
         ~RedBlackTree();
         int size();
         int height();
-
         void insert(T);
-        void insert(Node<T>*);
-
         void remove(T);
-        void remove(Node<T>*);
-
         std::vector<T> getVector();
         Node<T>* find(T);
         
@@ -63,8 +58,11 @@ class RedBlackTree {
         void leftRotate(Node<T>*&);
         void rightRotate(Node<T>*&);
         Node<T>* find(Node<T>*, T);
-        void insert(Node<T>*, Node<T>*);
-        void remove(Node<T>*, Node<T>*&);
+        int insert(Node<T>*, Node<T>*);
+        void insert(Node<T>*);
+
+        int remove(Node<T>*&);
+
         void transplant(Node<T>*&, Node<T>*, Node<T>*);
         void insertFixup(Node<T>*);
         void removeFixup(Node<T>*, Node<T>*);
@@ -174,6 +172,7 @@ int RedBlackTree<T>::size(){ return this->numberOfNodes; }
 template<typename T>
 int RedBlackTree<T>::height() {
     if (this->root == nullptr) return 0;
+    if (this->root->left == nullptr && this->root->right == nullptr) return 0;
     return subtreeHeight(this->root);
 }
 
@@ -226,7 +225,8 @@ void RedBlackTree<T>::insertFixup(Node<T>* node){
     Walks down from root to find the insertion spot, links the node in, then fixes up colors.
 */
 template<typename T>
-void RedBlackTree<T>::insert(Node<T>* root, Node<T>* node){
+int RedBlackTree<T>::insert(Node<T>* root, Node<T>* node){
+    if (this->find(node->data) != nullptr) return -1;
     Node<T>* parent = nullptr;
     Node<T>* current = root;
     while (current != nullptr) {
@@ -239,7 +239,8 @@ void RedBlackTree<T>::insert(Node<T>* root, Node<T>* node){
     else if (node->data <= parent->data) parent->left = node;
     else parent->right = node;
 
-    insertFixup(this->root, node);
+    insertFixup(node);
+    return 0;
 }
 
 /*
@@ -252,8 +253,8 @@ void RedBlackTree<T>::insert(Node<T>* node){
     node->left = nullptr;
     node->right = nullptr;
     node->color = RED;
-    insert(root, node);
-    numberOfNodes++;
+    int rc = insert(root, node);
+    if (rc >= 0) numberOfNodes++;
 }
 
 /*
@@ -327,8 +328,8 @@ void RedBlackTree<T>::removeFixup(Node<T>* x, Node<T>* parent) {
     Node-to-delete's address must be the address of the node in the tree.
 */
 template<typename T>
-void RedBlackTree<T>::remove(Node<T>* root, Node<T>*& node){
-    if (node == nullptr) return;
+int RedBlackTree<T>::remove(Node<T>*& node){
+    if (node == nullptr) return -1;
 
     Color nodeColor = node->color;
     Node<T>* x = nullptr;        // node that moves into the removed spot (may be nullptr)
@@ -424,25 +425,17 @@ void RedBlackTree<T>::remove(Node<T>* root, Node<T>*& node){
     node = nullptr;
 
     if (nodeColor == BLACK) removeFixup(x, xParent);
+    return 0;
 }
 
 /*
-    Uses helper function to delete node with particular address.
-*/
-template<typename T>
-void RedBlackTree<T>::remove(Node<T>* node){
-    if (node == nullptr) return;
-    remove(root, node);
-    numberOfNodes--;
-}
-
-/*
-    Uses remove(Node<T>*) in order to delete node from tree given only its data content.
+    Uses remove(Node<T>*&) in order to delete node from tree given only its data content.
 */
 template<typename T>
 void RedBlackTree<T>::remove(T data){
     Node<T>* node = find(data);
-    remove(node);
+    int rc = remove(node);
+    if (rc >= 0) numberOfNodes--;
 }
 
 
