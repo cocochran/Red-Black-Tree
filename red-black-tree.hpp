@@ -19,11 +19,6 @@ class Node {
         Node(const T& x, Color c = RED)
             : data(x), color(c), left(nullptr), right(nullptr), parent(nullptr) {}
 
-
-        ~Node() {
-            delete this;
-
-        }
         /*
             Returns the parent's sibling, or nullptr if there is no grandparent.
         */
@@ -65,14 +60,14 @@ class RedBlackTree {
     private:
         int numberOfNodes;
 
-        void leftRotate(Node<T>*&, Node<T>*&);
-        void rightRotate(Node<T>*&, Node<T>*&);
+        void leftRotate(Node<T>*&);
+        void rightRotate(Node<T>*&);
         Node<T>* find(Node<T>*, T);
         void insert(Node<T>*, Node<T>*);
         void remove(Node<T>*, Node<T>*&);
         void transplant(Node<T>*&, Node<T>*, Node<T>*);
-        void insertFixup(Node<T>*&, Node<T>*);
-        void removeFixup(Node<T>*&, Node<T>*, Node<T>*);
+        void insertFixup(Node<T>*);
+        void removeFixup(Node<T>*, Node<T>*);
         void inorder(Node<T>*, std::vector<T>&) const;
         Node<T>* getSuccessor(Node<T>*);
 
@@ -189,7 +184,7 @@ int RedBlackTree<T>::height() {
     A nullptr uncle counts as BLACK.
 */
 template<typename T>
-void RedBlackTree<T>::insertFixup(Node<T>*& root, Node<T>* node){
+void RedBlackTree<T>::insertFixup(Node<T>* node){
     while (node != root && node->parent->color == RED) {
         // Parent is RED, so it isn't the root and a grandparent exists.
         Node<T>* parent = node->parent;
@@ -206,22 +201,22 @@ void RedBlackTree<T>::insertFixup(Node<T>*& root, Node<T>* node){
             // Node is an inner (right) child: rotate it into the outer position.
             if (node == parent->right) {
                 node = parent;
-                leftRotate(root, node);
+                leftRotate(node);
                 parent = node->parent;
             }
             parent->color = BLACK;
             grandparent->color = RED;
-            rightRotate(root, grandparent);
+            rightRotate(grandparent);
         } else {
             // Mirror image: parent is a right child.
             if (node == parent->left) {
                 node = parent;
-                rightRotate(root, node);
+                rightRotate(node);
                 parent = node->parent;
             }
             parent->color = BLACK;
             grandparent->color = RED;
-            leftRotate(root, grandparent);
+            leftRotate(grandparent);
         }
     }
     root->color = BLACK;
@@ -278,68 +273,55 @@ void RedBlackTree<T>::insert(T data) {
     u is the replacement for the node-to-be-removed (or, in this case, already removed) v.
 */
 template<typename T>
-void RedBlackTree<T>::removeFixup(Node<T>*& root, Node<T>* u, Node<T>* v){
-    if (u->color == RED || v->color == RED){
-        u->color = BLACK;
+void RedBlackTree<T>::removeFixup(Node<T>* x, Node<T>* parent) {
+    // A red replacement absorbs the extra black.
+    if (x != nullptr && x->color == RED) { x->color = BLACK; return; }
+    if (x == root || parent == nullptr) return;
+
+    // x may be nullptr, so find the sibling through parent rather than x->sibling().
+    Node<T>* sibling = (parent->left == x) ? parent->right : parent->left;
+    if (sibling == nullptr) { removeFixup(parent, parent->parent); return; }
+    bool siblingOnLeft = (parent->left == sibling);
+
+    if (sibling->color == RED) {
+        parent->color = RED;
+        sibling->color = BLACK;
+        if (siblingOnLeft) rightRotate(parent); else leftRotate(parent);
+        removeFixup(x, parent);              // x's parent is unchanged by the rotation
+        return;
     }
 
-    //Double-Black condition arises.
-    //Note we include the case that u = nullptr as all null nodes are black.
-    if ((u->color == BLACK || u == nullptr)&& v->color == BLACK) {
-        //Now, u is double-black.
+    bool leftRed  = sibling->left  && sibling->left->color  == RED;
+    bool rightRed = sibling->right && sibling->right->color == RED;
 
-        Node* sibling = u.sibling();
-        //If sibling of u is black, and at least one of sibling's children is red:
-        if (sibling->color == BLACK && ((sibling->left && sibling->left->color == RED) || (sibling->right && sibling->right->color == RED))){
-            
-            if (sibling->parent->left == sibling) {
-                //LL case:
-                if (sibling->left && sibling->left->color == RED){
-                    //TODO
-                }
-            
-                //LR case:
-                else if (sibling->right && sibling->right->color == RED){
-                    //TODO
-                }
+    if (leftRed || rightRed) {
+        if (siblingOnLeft) {
+            if (leftRed) {                   // LL
+                sibling->left->color = sibling->color;
+                sibling->color = parent->color;
+                rightRotate(parent);
+            } else {                         // LR
+                sibling->right->color = parent->color;
+                leftRotate(sibling);
+                rightRotate(parent);
             }
-            
-            else {
-                //RR case:
-                if (sibling->right && sibling->right->color == RED){
-                    //TODO
-                }
-
-                //RL case:
-                else if (sibling->left && sibling->left->color == RED){
-                    //TODO
-                }
-            }
-            
-        }
-        //If sibling of u is black, and both of it's children are black:
-        else if (sibling->color == BLACK) {
-            //TODO
-        }
-
-        //If sibling of u is red:
-        else {
-            //Left case
-            if (sibling->parent->left == sibling){
-                //TODO
-            }
-
-            //Right case
-            else {
-                //TODO
+        } else {
+            if (rightRed) {                  // RR
+                sibling->right->color = sibling->color;
+                sibling->color = parent->color;
+                leftRotate(parent);
+            } else {                         // RL
+                sibling->left->color = parent->color;
+                rightRotate(sibling);
+                leftRotate(parent);
             }
         }
-            
+        parent->color = BLACK;
+    } else {                                 // sibling and both its children are black
+        sibling->color = RED;
+        if (parent->color == BLACK) removeFixup(parent, parent->parent);
+        else parent->color = BLACK;
     }
-
-    
-
-    return;
 }
 /*
     Node-to-delete's address must be the address of the node in the tree.
@@ -441,7 +423,7 @@ void RedBlackTree<T>::remove(Node<T>* root, Node<T>*& node){
     delete node;
     node = nullptr;
 
-    if (nodeColor == BLACK) removeFixup(this->root, x, xParent);
+    if (nodeColor == BLACK) removeFixup(x, xParent);
 }
 
 /*
@@ -541,7 +523,7 @@ void RedBlackTree<T>::deinitialize() {
 
 /* -------- ROTATION FUNCTIONS --------*/
 template<typename T>
-void RedBlackTree<T>::leftRotate(Node<T> *&root, Node<T> *&x) {
+void RedBlackTree<T>::leftRotate(Node<T> *&x) {
     if (x == nullptr || x->right == nullptr) return;
 
     Node<T>* y = x->right;
@@ -560,7 +542,7 @@ void RedBlackTree<T>::leftRotate(Node<T> *&root, Node<T> *&x) {
 }
 
 template<typename T>
-void RedBlackTree<T>::rightRotate(Node<T>*& root, Node<T>*& x) {
+void RedBlackTree<T>::rightRotate(Node<T>*& x) {
     if (x == nullptr || x->left == nullptr) return;
 
     Node<T>* y = x->left;
